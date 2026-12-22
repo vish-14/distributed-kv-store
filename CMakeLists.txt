@@ -40,3 +40,14 @@ target_link_libraries(unit_tests kv GTest::gtest_main)
 include(GoogleTest)
 gtest_discover_tests(unit_tests)
 
+# Starts real server processes. Needs python3; uses redis-server if installed.
+find_package(Python3 COMPONENTS Interpreter)
+if(Python3_FOUND)
+  foreach(suite protocol persistence limits)
+    add_test(NAME integration_${suite}
+      COMMAND ${Python3_EXECUTABLE} -B -W ignore::ResourceWarning
+              ${CMAKE_SOURCE_DIR}/tests/integration/test_${suite}.py -v)
+    set_tests_properties(integration_${suite} PROPERTIES
+      ENVIRONMENT "KV_BIN=${CMAKE_BINARY_DIR}" TIMEOUT 300)
+  endforeach()
+endif()
