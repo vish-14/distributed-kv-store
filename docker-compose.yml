@@ -1,0 +1,46 @@
+# docker compose run --build --rm demo     run the demo
+# docker compose down                      stop everything
+x-node: &node
+  build: .
+  command: kvserver --bind 0.0.0.0 --appendonly yes
+  healthcheck:
+    test: redis-cli -p 6380 ping | grep PONG
+    interval: 1s
+    retries: 20
+
+services:
+  node1:
+    <<: *node
+    ports: ["127.0.0.1:6380:6380"]
+  node2:
+    <<: *node
+  node3:
+    <<: *node
+
+  node1-follower:
+    <<: *node
+    command: kvserver --bind 0.0.0.0 --replicaof node1:6380
+    ports: ["127.0.0.1:6381:6380"]
+    depends_on:
+      node1: {condition: service_healthy}
+
+  router:
+    build: .
+    command: kvrouter --bind 0.0.0.0 --nodes node1:6380,node2:6380,node3:6380
+    ports: ["127.0.0.1:6390:6390"]
+    depends_on:
+      node1: {condition: service_healthy}
+      node2: {condition: service_healthy}
+      node3: {condition: service_healthy}
+    healthcheck:
+      test: redis-cli -p 6390 ping | grep PONG
+      interval: 1s
+      retries: 20
+
+  demo:
+    build: .
+    profiles: [demo]
+    command: demo.sh
+    depends_on:
+      router: {condition: service_healthy}
+      node1-follower: {condition: service_healthy}
