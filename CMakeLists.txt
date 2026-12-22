@@ -43,7 +43,7 @@ gtest_discover_tests(unit_tests)
 # Starts real server processes. Needs python3; uses redis-server if installed.
 find_package(Python3 COMPONENTS Interpreter)
 if(Python3_FOUND)
-  foreach(suite protocol persistence limits)
+  foreach(suite protocol persistence limits replication)
     add_test(NAME integration_${suite}
       COMMAND ${Python3_EXECUTABLE} -B -W ignore::ResourceWarning
               ${CMAKE_SOURCE_DIR}/tests/integration/test_${suite}.py -v)
