@@ -1,0 +1,40 @@
+cmake_minimum_required(VERSION 3.16)
+project(distributed_kv_store CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+if(NOT CMAKE_BUILD_TYPE)
+  set(CMAKE_BUILD_TYPE RelWithDebInfo)
+endif()
+
+option(SANITIZE "Build with AddressSanitizer and UBSan" OFF)
+add_compile_options(-Wall -Wextra -Wshadow)
+if(SANITIZE)
+  add_compile_options(-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer)
+  add_link_options(-fsanitize=address,undefined)
+endif()
+
+find_package(Threads REQUIRED)
+
+add_library(kv STATIC
+  src/resp.cpp)
+target_include_directories(kv PUBLIC src)
+target_link_libraries(kv PUBLIC Threads::Threads)
+
+
+enable_testing()
+find_package(GTest)
+if(NOT GTest_FOUND)
+  include(FetchContent)
+  FetchContent_Declare(googletest
+    URL https://github.com/google/googletest/archive/refs/tags/v1.14.0.tar.gz)
+  FetchContent_MakeAvailable(googletest)
+endif()
+
+add_executable(unit_tests
+  tests/unit/resp_test.cpp)
+target_link_libraries(unit_tests kv GTest::gtest_main)
+include(GoogleTest)
+gtest_discover_tests(unit_tests)
+
