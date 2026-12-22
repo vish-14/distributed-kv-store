@@ -33,7 +33,7 @@ if(NOT GTest_FOUND)
 endif()
 
 add_executable(unit_tests
-  tests/unit/resp_test.cpp)
+  tests/unit/resp_test.cpp tests/unit/lru_test.cpp)
 target_link_libraries(unit_tests kv GTest::gtest_main)
 include(GoogleTest)
 gtest_discover_tests(unit_tests)
