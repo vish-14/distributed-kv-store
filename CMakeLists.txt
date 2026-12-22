@@ -18,12 +18,14 @@ endif()
 find_package(Threads REQUIRED)
 
 add_library(kv STATIC
-  src/resp.cpp src/dict.cpp src/store.cpp src/commands.cpp src/aof.cpp src/net.cpp src/server.cpp src/flags.cpp)
+  src/resp.cpp src/dict.cpp src/store.cpp src/commands.cpp src/aof.cpp src/net.cpp src/server.cpp src/flags.cpp src/hash_ring.cpp)
 target_include_directories(kv PUBLIC src)
 target_link_libraries(kv PUBLIC Threads::Threads)
 
 add_executable(kvserver src/server_main.cpp)
 target_link_libraries(kvserver kv)
+add_executable(ring_stats src/ring_stats.cpp)
+target_link_libraries(ring_stats kv)
 
 enable_testing()
 find_package(GTest)
@@ -35,7 +37,7 @@ if(NOT GTest_FOUND)
 endif()
 
 add_executable(unit_tests
-  tests/unit/resp_test.cpp tests/unit/lru_test.cpp tests/unit/dict_test.cpp tests/unit/store_test.cpp tests/unit/commands_test.cpp tests/unit/aof_test.cpp tests/unit/backlog_test.cpp)
+  tests/unit/resp_test.cpp tests/unit/lru_test.cpp tests/unit/dict_test.cpp tests/unit/store_test.cpp tests/unit/commands_test.cpp tests/unit/aof_test.cpp tests/unit/backlog_test.cpp tests/unit/ring_test.cpp)
 target_link_libraries(unit_tests kv GTest::gtest_main)
 include(GoogleTest)
 gtest_discover_tests(unit_tests)
