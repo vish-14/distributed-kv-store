@@ -18,12 +18,14 @@ endif()
 find_package(Threads REQUIRED)
 
 add_library(kv STATIC
-  src/resp.cpp src/dict.cpp src/store.cpp src/commands.cpp src/aof.cpp src/net.cpp src/server.cpp src/flags.cpp src/hash_ring.cpp)
+  src/resp.cpp src/dict.cpp src/store.cpp src/commands.cpp src/aof.cpp src/net.cpp src/server.cpp src/flags.cpp src/hash_ring.cpp src/router.cpp)
 target_include_directories(kv PUBLIC src)
 target_link_libraries(kv PUBLIC Threads::Threads)
 
 add_executable(kvserver src/server_main.cpp)
 target_link_libraries(kvserver kv)
+add_executable(kvrouter src/router_main.cpp)
+target_link_libraries(kvrouter kv)
 add_executable(ring_stats src/ring_stats.cpp)
 target_link_libraries(ring_stats kv)
 
@@ -45,7 +47,7 @@ gtest_discover_tests(unit_tests)
 # Starts real server processes. Needs python3; uses redis-server if installed.
 find_package(Python3 COMPONENTS Interpreter)
 if(Python3_FOUND)
-  foreach(suite protocol persistence limits replication)
+  foreach(suite protocol persistence limits replication router)
     add_test(NAME integration_${suite}
       COMMAND ${Python3_EXECUTABLE} -B -W ignore::ResourceWarning
               ${CMAKE_SOURCE_DIR}/tests/integration/test_${suite}.py -v)
