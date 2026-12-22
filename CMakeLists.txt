@@ -18,10 +18,12 @@ endif()
 find_package(Threads REQUIRED)
 
 add_library(kv STATIC
-  src/resp.cpp src/dict.cpp src/store.cpp src/commands.cpp src/aof.cpp)
+  src/resp.cpp src/dict.cpp src/store.cpp src/commands.cpp src/aof.cpp src/net.cpp src/server.cpp src/flags.cpp)
 target_include_directories(kv PUBLIC src)
 target_link_libraries(kv PUBLIC Threads::Threads)
 
+add_executable(kvserver src/server_main.cpp)
+target_link_libraries(kvserver kv)
 
 enable_testing()
 find_package(GTest)
