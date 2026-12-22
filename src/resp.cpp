@@ -48,77 +48,18 @@ RespParser::Result RespParser::finish(Args& out) {
 }
 
 RespParser::Result RespParser::next(Args& out) {
-  if (!error_.empty()) return Result::Error;  // the stream position is lost for good
-
-  while (true) {
-    // Step 1: between commands, read "*<count>" or an inline command.
-    if (args_left_ == 0) {
-      if (pos_ == buf_.size()) return Result::NeedMore;
-      const bool inline_command = buf_[pos_] != '*';
-      if (inline_command) {
-        // People typing into nc or telnet send a bare \n.
-        size_t end = buf_.find('\n', pos_);
-        if (end == std::string::npos) {
-          return buffered() > kMaxLine ? fail("too big inline request") : Result::NeedMore;
-        }
-        size_t i = pos_;
-        while (i < end) {
-          while (i < end && (buf_[i] == ' ' || buf_[i] == '\r')) ++i;
-          size_t start = i;
-          while (i < end && buf_[i] != ' ' && buf_[i] != '\r') ++i;
-          if (i > start) args_.emplace_back(buf_, start, i - start);
-        }
-        command_bytes_ += end + 1 - pos_;
-        pos_ = end + 1;
-        if (args_.empty()) continue;  // blank line
-        return finish(out);
-      }
-
-      std::string_view line;
-      if (!takeLine(line)) {
-        return buffered() > kMaxLine ? fail("too big mbulk count string") : Result::NeedMore;
-      }
-      int64_t count;
-      if (!parseInt(line.substr(1), count) || count > kMaxArgs) {
-        return fail("invalid multibulk length");
-      }
-      if (count <= 0) continue;  // "*0" and "*-1" are legal and mean nothing
-      args_left_ = count;
-    }
-
-    // Step 2: read "$<len>" for the next argument.
-    if (bulk_len_ < 0) {
-      if (pos_ == buf_.size()) return Result::NeedMore;
-      if (buf_[pos_] != '$') {
-        return fail(std::string("expected '$', got '") + buf_[pos_] + "'");
-      }
-      std::string_view line;
-      if (!takeLine(line)) {
-        return buffered() > kMaxLine ? fail("too big bulk count string") : Result::NeedMore;
-      }
-      int64_t len;
-      if (!parseInt(line.substr(1), len) || len < 0 || len > kMaxBulk) {
-        return fail("invalid bulk length");
-      }
-      if (command_bytes_ + len > static_cast<size_t>(kMaxBulk) + kMaxLine) {
-        return fail("command too large");
-      }
-      bulk_len_ = len;
-    }
-
-    // Step 3: read the argument itself. The length is known, so the payload may
-    // contain any bytes, including \r\n.
-    size_t need = static_cast<size_t>(bulk_len_) + 2;
-    if (buffered() < need) return Result::NeedMore;
-    if (buf_.compare(pos_ + bulk_len_, 2, "\r\n") != 0) {
-      return fail("bulk string not terminated by CRLF");
-    }
-    args_.emplace_back(buf_, pos_, bulk_len_);
-    pos_ += need;
-    command_bytes_ += need;
-    bulk_len_ = -1;
-    if (--args_left_ == 0) return finish(out);
-  }
+  if (!error_.empty()) return Result::Error;
+  // TODO: return one complete command, or NeedMore, or fail(...).
+  //  1. Between commands (args_left_ == 0): read "*<count>\r\n" into args_left_.
+  //     "*0" and "*-1" are skipped. Anything that does not start with '*' is an
+  //     inline command: words separated by spaces, ended by '\n'.
+  //  2. If bulk_len_ < 0: read "$<len>\r\n" into bulk_len_.
+  //  3. Wait until bulk_len_ + 2 bytes are buffered, then take the argument.
+  // Helpers: takeLine(), parseInt(), buffered(), finish(), fail().
+  // Keep command_bytes_ up to date: replication offsets depend on it.
+  // Check kMaxArgs, kMaxBulk and kMaxLine, or a client can use up all memory.
+  (void)out;
+  return Result::NeedMore;
 }
 
 void replySimple(std::string& out, std::string_view s) {

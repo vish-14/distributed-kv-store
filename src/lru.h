@@ -14,26 +14,22 @@ class LruList {
   LruList(const LruList&) = delete;
   LruList& operator=(const LruList&) = delete;
 
-  void pushFront(LruLink* n) {
-    n->prev = &head_;
-    n->next_lru = head_.next_lru;
-    head_.next_lru->prev = n;
-    head_.next_lru = n;
+  void pushFront(LruLink*) {
+    // TODO: insert between head_ and the current first node
   }
 
-  void remove(LruLink* n) {
-    n->prev->next_lru = n->next_lru;
-    n->next_lru->prev = n->prev;
-    n->prev = n->next_lru = nullptr;
+  void remove(LruLink*) {
+    // TODO: join the two neighbours, then clear the links of n
   }
 
-  void touch(LruLink* n) {
-    remove(n);
-    pushFront(n);
+  void touch(LruLink*) {
+    // TODO: make n the most recently used node
   }
 
   // Least recently used entry, or nullptr if the list is empty.
-  LruLink* back() { return head_.prev == &head_ ? nullptr : head_.prev; }
+  LruLink* back() {
+    return nullptr;  // TODO
+  }
 
   void clear() { head_.prev = head_.next_lru = &head_; }
 
